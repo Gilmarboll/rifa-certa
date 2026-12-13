@@ -152,8 +152,8 @@ body.bolao-page{
   .bolao-page .customer-numbers{grid-template-columns:repeat(5,1fr)}
 }
 @media(max-width:380px){
-  .bolao-page .bolao-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bolao-page .ticket-actions{grid-template-columns:1fr}
+  .bolao-page .bolao-group{padding-left:3px;padding-right:3px}
 }
 @media print{
   .bolao-page{background:#fff!important;color:#111!important}
