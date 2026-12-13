@@ -32,6 +32,7 @@ async function init(){
   ${winnerRows('Líderes atuais',dash?.leaders?.slice(0,10),0,'score',false)}
   ${winnerRows('Ganhadores do primeiro sorteio',dash?.winners?.first,p.first,'firstScore')}
   ${winnerRows('Rei da Selva',dash?.winners?.king,p.king)}
+  <section class="customer-section"><h2>Transparência</h2><p>${dash?.salesClosed?'As apostas deste concurso já estão disponíveis para conferência.':'A lista completa será liberada automaticamente depois do fechamento das vendas.'}</p>${dash?.salesClosed?`<a class="receipt-link" href="/transparencia-bolao.html?id=${encodeURIComponent(bolao.id)}">Ver todas as apostas do concurso</a>`:''}</section>
   <section class="customer-section"><h2>Meus jogos</h2><p><b>Total: ${items.length} cartela(s)</b></p>${items.map(ticketCard).join('')}</section>`;
   $('refresh').onclick=()=>location.reload();
   const shortUrl=async()=>{if(shareId)return location.href;const r=await fetch('/api/bolao-ticket-shares',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})}),d=await r.json();return r.ok?location.origin+d.url:location.href;};
