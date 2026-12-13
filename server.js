@@ -341,8 +341,10 @@ app.get('/api/bolao/:id/public-dashboard',(req,res)=>{
   const dashboard=bolaoDashboard(db,bolao);
   const publicTicket=t=>({id:t.id,name:t.name,seller:t.seller,picks:t.picks,score:t.score,
     firstScore:t.firstScore,king:t.king,kingWinner:t.kingWinner,hits:t.hits});
-  res.json({bolao,draws:bolaoDraws(bolao),revenue:dashboard.revenue,complete:dashboard.complete,
+  const salesClosed=bolao.status==='encerrado'||Boolean(bolao.closesAt&&Date.parse(bolao.closesAt)<=Date.now());
+  res.json({bolao,draws:bolaoDraws(bolao),revenue:dashboard.revenue,complete:dashboard.complete,salesClosed,
     maxFirst:dashboard.maxFirst,maxScore:dashboard.maxScore,pools:dashboard.pools,kingCarry:dashboard.kingCarry,
+    tickets:salesClosed?dashboard.tickets.map(publicTicket):[],
     leaders:[...dashboard.tickets].sort((a,b)=>b.score-a.score||b.firstScore-a.firstScore).slice(0,50).map(publicTicket),
     winners:{first:dashboard.winners.first.map(publicTicket),main:dashboard.winners.main.map(publicTicket),
       zero:dashboard.winners.zero.map(publicTicket),king:dashboard.winners.king.map(publicTicket)}});
