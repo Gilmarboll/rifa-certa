@@ -128,8 +128,16 @@ function bolaoDashboard(db,bolao){
   const maxScore=tickets.length?Math.max(...tickets.map(t=>t.score)):0;
   const complete=(bolao.drawTimes||[]).length>0 && bolaoDraws(bolao).length>=(bolao.drawTimes||[]).length;
   const currentZero=tickets.filter(t=>t.score===0);
+  const sellerSummary=Object.values(tickets.reduce((map,ticket)=>{
+    const name=String(ticket.seller||'Sem vendedor').trim()||'Sem vendedor';
+    map[name]=map[name]||{name,tickets:0,sales:0,commission:0};
+    map[name].tickets+=1;
+    map[name].sales=Number((map[name].sales+Number(bolao.price||0)).toFixed(2));
+    map[name].commission=Number((map[name].sales*Number(pct.seller||0)/100).toFixed(2));
+    return map;
+  },{})).sort((a,b)=>b.sales-a.sales||a.name.localeCompare(b.name));
   const kingCarry=bolaoKingCarry(db,bolao);
-  return {bolao,tickets,revenue,complete,maxFirst,maxScore,currentZero,kingCarry,
+  return {bolao,tickets,revenue,complete,maxFirst,maxScore,currentZero,sellerSummary,kingCarry,
     pools:{seller:pool('seller'),main:pool('main'),first:pool('first'),zero:pool('zero'),king:Number((pool('king')+kingCarry).toFixed(2)),house:pool('house')},
     winners:{first:maxFirst?tickets.filter(t=>t.firstScore===maxFirst):[],main:complete?tickets.filter(t=>t.score===maxScore):[],
       zero:complete?tickets.filter(t=>t.score===0):[],king:tickets.filter(t=>t.kingWinner)}};
