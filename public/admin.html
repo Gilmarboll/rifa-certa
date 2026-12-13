@@ -246,8 +246,10 @@ async function marcarPremio(id,paid){
 }
 function abrirBolao(id){window.open('/bolao.html?id='+encodeURIComponent(id),'_blank');}
 async function copiarBolao(id){
-  const link=location.origin+'/bolao.html?id='+encodeURIComponent(id);
-  await navigator.clipboard.writeText(link);alert('Link do bolão copiado!');
+  const vendedor=prompt('Nome do vendedor para colocar no link:','Gilmar');
+  if(vendedor===null)return;
+  const link=location.origin+'/bolao.html?id='+encodeURIComponent(id)+'&vendedor='+encodeURIComponent(vendedor.trim()||'Gilmar');
+  await navigator.clipboard.writeText(link);alert('Link do vendedor copiado!');
 }
 async function copiarBilhetesCliente(ids){
   const r=await fetch('/api/bolao-ticket-shares',{method:'POST',headers:auth(),body:JSON.stringify({ids:ids.split(',')})}),d=await r.json();
