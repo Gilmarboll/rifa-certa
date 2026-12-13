@@ -31,6 +31,8 @@ async function init(){
   const r=await fetch('/api/bolao/'+encodeURIComponent(id||''));
   if(!r.ok){$('title').textContent='Bolão não disponível';return;}
   bolao=await r.json();$('title').textContent=bolao.title;
+  const sellerFromLink=new URLSearchParams(location.search).get('vendedor');
+  if(sellerFromLink){$('seller').value=sellerFromLink.slice(0,80);$('seller').readOnly=true;}
   const storageKey='bolaoTickets:'+bolao.id;
   const savedIds=JSON.parse(localStorage.getItem(storageKey)||'[]');
   $('myTickets').onclick=()=>{
