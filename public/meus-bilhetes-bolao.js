@@ -15,7 +15,7 @@ function winnerRows(title,items,pool,scoreKey='score',showPrize=true){
 }
 function ticketCard(d,index){
   const {ticket:t}=d,hitByIndex=new Map((t.hits||[]).map(h=>[h.index,h]));
-  return `<article class="customer-game"><div class="game-title"><div><small>Cartela ${index+1}</small><h3>${esc(t.name)}</h3><span>Vendedor: ${esc(t.seller)}</span></div><span class="payment-ok">✓ Pagamento confirmado</span></div><div class="customer-numbers">${t.picks.map((g,i)=>{const h=hitByIndex.get(i);return `<span class="${h?'hit':''}">${fmt(g)}${h?`<small>${esc(h.time)}</small>`:''}</span>`}).join('')}</div><p class="score-line"><b>${t.score} de 10 acertos</b></p><a class="receipt-link" href="/bilhete-bolao.html?id=${encodeURIComponent(t.id)}">Abrir somente esta cartela</a></article>`;
+  return `<article class="customer-game"><div class="game-title"><div><small>Cartela ${index+1}</small><h3>${esc(t.name)}</h3><span>Vendedor: ${esc(t.seller)}</span></div><span class="payment-ok">${t.payment==='TESTE'?'🧪 Bilhete de teste':'✓ Pagamento confirmado'}</span></div><div class="customer-numbers">${t.picks.map((g,i)=>{const h=hitByIndex.get(i);return `<span class="${h?'hit':''}">${fmt(g)}${h?`<small>${esc(h.time)}</small>`:''}</span>`}).join('')}</div><p class="score-line"><b>${t.score} de 10 acertos</b></p><a class="receipt-link" href="/bilhete-bolao.html?id=${encodeURIComponent(t.id)}">Abrir somente esta cartela</a></article>`;
 }
 async function init(){
   const params=new URLSearchParams(location.search);shareId=params.get('share')||'';
