@@ -238,6 +238,31 @@ app.post('/api/admin/boloes',requireAdmin,asyncRoute(async(req,res)=>{
   await save(db);
   res.json(bolao);
 }));
+app.patch('/api/admin/bolao/:id',requireAdmin,asyncRoute(async(req,res)=>{
+  const db=load(),bolao=(db.boloes||[]).find(b=>b.id===req.params.id);
+  if(!bolao) return res.status(404).json({error:'Bolão não encontrado.'});
+  const next={...bolao};
+  if(req.body.title!==undefined) next.title=String(req.body.title).trim();
+  if(req.body.price!==undefined) next.price=Number(req.body.price);
+  if(req.body.date!==undefined) next.date=String(req.body.date);
+  if(req.body.closeTime!==undefined) next.closeTime=String(req.body.closeTime);
+  if(req.body.drawTimes!==undefined) next.drawTimes=String(req.body.drawTimes).split(/[\s,;]+/).filter(Boolean);
+  if(req.body.prize!==undefined) next.prize=String(req.body.prize).trim();
+  const percentageKeys=['seller','main','first','zero','king','house'];
+  if(percentageKeys.some(key=>req.body[key]!==undefined)){
+    next.percentages={...next.percentages};
+    percentageKeys.forEach(key=>{if(req.body[key]!==undefined)next.percentages[key]=Number(req.body[key]);});
+  }
+  if(!next.title||!Number.isFinite(next.price)||next.price<=0||!/^\d{4}-\d{2}-\d{2}$/.test(next.date)||!/^\d{2}:\d{2}$/.test(next.closeTime))
+    return res.status(400).json({error:'Confira nome, valor, data e horário de fechamento.'});
+  if(!next.drawTimes.length) return res.status(400).json({error:'Informe pelo menos um horário de resultado.'});
+  if(Object.values(next.percentages||{}).some(n=>!Number.isFinite(n)||n<0)||Object.values(next.percentages||{}).reduce((a,b)=>a+b,0)!==100)
+    return res.status(400).json({error:'As porcentagens precisam somar 100%.'});
+  next.closesAt=new Date(`${next.date}T${next.closeTime}:00-03:00`).toISOString();
+  Object.assign(bolao,next,{updatedAt:new Date().toISOString()});
+  await save(db);
+  res.json({ok:true,bolao});
+}));
 app.get('/api/admin/bolao/:id/dashboard',requireAdmin,(req,res)=>{
   const db=load(),bolao=(db.boloes||[]).find(b=>b.id===req.params.id);
   if(!bolao) return res.status(404).json({error:'Bolão não encontrado.'});
