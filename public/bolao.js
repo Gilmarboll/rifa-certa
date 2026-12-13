@@ -1,9 +1,12 @@
 const groupNames=['Avestruz','Águia','Burro','Borboleta','Cachorro','Cabra','Carneiro','Camelo','Cobra','Coelho','Cavalo','Elefante','Galo','Gato','Jacaré','Leão','Macaco','Porco','Pavão','Peru','Touro','Tigre','Urso','Veado','Vaca'];
+const groupIcons=['🐦','🦅','🐴','🦋','🐶','🐐','🐏','🐫','🐍','🐇','🐎','🐘','🐓','🐈','🐊','🦁','🐒','🐖','🦚','🦃','🐂','🐅','🐻','🦌','🐄'];
 const $=id=>document.getElementById(id), money=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 let bolao,picks=[],games=[];
 function renderPicks(){
   $('picks').innerHTML=picks.map((g,i)=>`<button class="bolao-pick" data-i="${i}" title="Remover">${String(g).padStart(2,'0')}</button>`).join('');
-  $('count').textContent=`${picks.length} de 10 grupos`;
+  $('count').textContent=picks.length===10?'Cartela completa — pronta para adicionar':`${picks.length} de 10 bichos escolhidos`;
+  $('count').classList.toggle('complete',picks.length===10);
+  document.querySelectorAll('.bolao-group').forEach(button=>{const g=Number(button.dataset.g),qty=picks.filter(item=>item===g).length;button.classList.toggle('chosen',qty>0);const counter=button.querySelector('.choice-count');if(counter)counter.textContent=qty;});
   $('addGame').disabled=picks.length!==10||bolao?.closed;
   $('continue').disabled=!games.length||bolao?.closed;
   document.querySelectorAll('.bolao-pick').forEach(b=>b.onclick=()=>{picks.splice(Number(b.dataset.i),1);renderPicks();});
@@ -35,7 +38,7 @@ async function init(){
     location.href='/meus-bilhetes-bolao.html?ids='+encodeURIComponent(savedIds.join(','));
   };
   $('info').textContent=`Bilhete ${money(bolao.price)} • fecha ${bolao.date.split('-').reverse().join('/')} às ${bolao.closeTime}`;
-  $('groups').innerHTML=groupNames.map((name,i)=>`<button class="ticket bolao-group" data-g="${i+1}">${String(i+1).padStart(2,'0')}<br><small>${name}</small></button>`).join('');
+  $('groups').innerHTML=groupNames.map((name,i)=>`<button class="ticket bolao-group" data-g="${i+1}" aria-label="Grupo ${String(i+1).padStart(2,'0')} ${name}"><span class="choice-count">0</span><span class="animal-icon">${groupIcons[i]}</span><span class="group-number">${String(i+1).padStart(2,'0')}</span><small>${name}</small></button>`).join('');
   document.querySelectorAll('.bolao-group').forEach(b=>b.onclick=()=>choose(Number(b.dataset.g)));
   $('random').onclick=()=>{
     const options=Array.from({length:50},(_,i)=>(i%25)+1);
@@ -45,7 +48,8 @@ async function init(){
   $('addGame').onclick=()=>{
     if(picks.length!==10)return;
     games.push([...picks]);picks=[];renderPicks();renderGames();
-    $('msg').textContent='Cartela adicionada. Você pode montar outra ou finalizar.';
+    $('msg').textContent=`Cartela ${games.length} adicionada. Monte outra ou preencha seus dados para finalizar.`;
+    document.querySelector('.cart')?.scrollIntoView({behavior:'smooth',block:'start'});
   };
   $('continue').onclick=async()=>{
     $('msg').textContent='Gerando seus bilhetes de teste...';
