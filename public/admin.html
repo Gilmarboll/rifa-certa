@@ -251,6 +251,10 @@ async function copiarBolao(id){
   const link=location.origin+'/bolao.html?id='+encodeURIComponent(id)+'&vendedor='+encodeURIComponent(vendedor.trim()||'Gilmar');
   await navigator.clipboard.writeText(link);alert('Link do vendedor copiado!');
 }
+async function copiarTransparencia(id){
+  const link=location.origin+'/transparencia-bolao.html?id='+encodeURIComponent(id);
+  await navigator.clipboard.writeText(link);alert('Link de transparência copiado!');
+}
 async function copiarBilhetesCliente(ids){
   const r=await fetch('/api/bolao-ticket-shares',{method:'POST',headers:auth(),body:JSON.stringify({ids:ids.split(',')})}),d=await r.json();
   if(!r.ok)return alert(d.error||'Não foi possível criar o link.');
@@ -270,6 +274,8 @@ async function gerenciarBolao(id){
   bolaoManager.hidden=false;
   bolaoManager.innerHTML=`<div class="section-title"><div><h2>${esc(b.title)}</h2><p>MODO DE TESTE — ${d.tickets.length} bilhete(s), arrecadação fictícia ${money(d.revenue)}</p></div></div>
   <div class="campaign-stats"><div class="stat-box"><small>Vendedores</small><strong>${money(p.seller)}</strong></div><div class="stat-box"><small>Mais pontos</small><strong>${money(p.main)}</strong></div><div class="stat-box"><small>1º sorteio</small><strong>${money(p.first)}</strong></div><div class="stat-box"><small>Zero ponto</small><strong>${money(p.zero)}</strong></div><div class="stat-box"><small>Rei da Selva</small><strong>${money(p.king)}</strong></div><div class="stat-box"><small>Administração</small><strong>${money(p.house)}</strong></div></div>
+  <div class="campaign-actions"><button class="secondary" onclick="copiarTransparencia('${b.id}')">Copiar link de transparência</button></div>
+  <details class="bolao-details" open><summary>Vendas e comissão por vendedor (${(d.sellerSummary||[]).length})</summary>${(d.sellerSummary||[]).length?(d.sellerSummary||[]).map(s=>`<div class="client-ticket-row"><span><b>${esc(s.name)}</b><small>${s.tickets} cartela(s) • Vendas ${money(s.sales)}</small></span><strong>Comissão ${money(s.commission)}</strong></div>`).join(''):'<p>Nenhuma venda registrada.</p>'}</details>
   <form class="admin-form bolao-result-form" onsubmit="salvarResultadoBolao(event,'${b.id}')"><label>Horário<select name="time">${(b.drawTimes||[]).map(t=>`<option>${esc(t)}</option>`).join('')}</select></label><label>5 grupos sorteados<input name="groups" placeholder="Ex: 03, 21, 25, 04, 05" required></label><button class="primary wide-field">Salvar resultado de teste</button></form><div id="bolaoResultMsg" class="msg"></div>
   <h3>Resultados lançados</h3>${(b.results||[]).length?(b.results||[]).map(x=>`<div class="result-row"><p><b>${esc(x.time)}:</b> ${x.groups.map(n=>String(n).padStart(2,'0')).join(', ')}</p><button class="secondary danger" onclick="apagarResultadoBolao('${b.id}','${esc(x.time)}')">Apagar</button></div>`).join(''):'<p>Nenhum resultado lançado.</p>'}
   <h3>Classificação</h3><p><b>Ganhador(es) do primeiro sorteio:</b> ${winNames(d.winners.first,'firstScore')}</p><p><b>Rei da Selva:</b> ${(d.winners.king||[]).map(t=>esc(t.name)+' — Cartela '+t.ticketNumber+' — Rei '+String(t.king).padStart(2,'0')+' ('+t.firstScore+' pontos)').join(', ')||'Nenhum'}</p><p><b>Líder atual do bolão:</b> ${winNames(currentLeaders)}</p><p><b>Ganhador de mais pontos:</b> ${d.complete?winNames(d.winners.main):'Será confirmado no último sorteio'}</p>
