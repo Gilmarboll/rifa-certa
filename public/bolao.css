@@ -1,0 +1,162 @@
+:root{
+  --rc-bg:#07110d;--rc-surface:#0d1b15;--rc-card:#12271d;--rc-card-2:#173225;
+  --rc-line:rgba(150,255,190,.2);--rc-green:#36e378;--rc-lime:#b8f43d;
+  --rc-gold:#ffc94f;--rc-text:#f5fff8;--rc-muted:#a9c2b2;--rc-danger:#ff5c66;
+}
+body.bolao-page{
+  color:var(--rc-text);
+  background:
+    radial-gradient(circle at 20% -10%,rgba(54,227,120,.18),transparent 35rem),
+    radial-gradient(circle at 100% 15%,rgba(184,244,61,.08),transparent 26rem),
+    var(--rc-bg);
+  min-height:100vh;
+}
+.bolao-page header{
+  position:sticky;top:0;z-index:20;
+  background:rgba(7,17,13,.88);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--rc-line);
+}
+.bolao-page .brand{font-size:1.12rem;letter-spacing:-.02em}
+.bolao-page .brand-mark{
+  display:inline-grid;place-items:center;width:34px;height:34px;margin-right:8px;
+  border-radius:12px;background:linear-gradient(135deg,var(--rc-green),var(--rc-lime));
+  color:#06200f;box-shadow:0 0 24px rgba(54,227,120,.35)
+}
+.bolao-page .safe{color:#c9f8d8;font-weight:700}
+.bolao-page main{max-width:1180px;margin:auto;padding:26px 18px 70px}
+.bolao-page .hero,.bolao-page .admin-heading{
+  overflow:hidden;position:relative;padding:30px;border:1px solid var(--rc-line);border-radius:26px;
+  background:linear-gradient(145deg,rgba(23,50,37,.96),rgba(9,24,17,.96));
+  box-shadow:0 20px 70px rgba(0,0,0,.28);
+}
+.bolao-page .hero:after,.bolao-page .admin-heading:after{
+  content:"";position:absolute;width:220px;height:220px;right:-70px;top:-100px;border-radius:50%;
+  background:radial-gradient(circle,rgba(184,244,61,.22),transparent 68%);pointer-events:none
+}
+.bolao-page .hero h1,.bolao-page .admin-heading h1,.bolao-page .customer-hero h1{
+  color:#fff;letter-spacing:-.045em;font-size:clamp(2rem,6vw,3.7rem);line-height:1;margin:.45rem 0 .65rem
+}
+.bolao-page .badge,.bolao-page .contest-label{
+  display:inline-flex;align-items:center;min-height:29px;padding:5px 11px;border-radius:999px;
+  font-size:.76rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;
+  background:rgba(54,227,120,.15);border:1px solid rgba(54,227,120,.38);color:#9effbd
+}
+.bolao-page .contest-label{margin-right:8px;background:rgba(255,201,79,.12);border-color:rgba(255,201,79,.4);color:#ffe099}
+.bolao-page .layout{align-items:start;gap:22px;margin-top:22px}
+.bolao-page .panel,.bolao-page .cart{
+  background:linear-gradient(160deg,rgba(18,39,29,.98),rgba(10,27,19,.98));
+  border:1px solid var(--rc-line);border-radius:24px;box-shadow:0 18px 55px rgba(0,0,0,.24)
+}
+.bolao-page .cart{position:sticky;top:90px;padding:22px}
+.bolao-page h2,.bolao-page h3{color:#fff}
+.bolao-page p,.bolao-page small,.bolao-page label{color:var(--rc-muted)}
+.bolao-page input,.bolao-page select{
+  color:#fff;background:#08140e;border:1px solid rgba(160,255,194,.25);border-radius:13px;
+  min-height:48px;padding:11px 13px
+}
+.bolao-page input:focus,.bolao-page select:focus{outline:2px solid var(--rc-green);border-color:transparent}
+.bolao-page button,.bolao-page .receipt-link{transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.bolao-page button:not(:disabled):active,.bolao-page .receipt-link:active{transform:scale(.98)}
+.bolao-page .primary{
+  color:#05210f;border:0;background:linear-gradient(100deg,var(--rc-green),var(--rc-lime));
+  box-shadow:0 8px 26px rgba(54,227,120,.2);font-weight:900
+}
+.bolao-page .secondary{
+  color:#eafff0;background:rgba(255,255,255,.045);border:1px solid rgba(170,255,200,.28);font-weight:800
+}
+.bolao-page .secondary:hover{border-color:var(--rc-green);box-shadow:0 0 0 3px rgba(54,227,120,.08)}
+.bolao-page .bolao-groups{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px
+}
+.bolao-page .bolao-group{
+  min-height:88px;padding:10px 6px;border-radius:16px;color:#fff;
+  background:linear-gradient(160deg,#183526,#10271b);border:1px solid rgba(162,255,196,.2)
+}
+.bolao-page .bolao-group .animal-icon{display:block;font-size:1.45rem;line-height:1.1;margin-bottom:3px}
+.bolao-page .bolao-group .group-number{display:block;color:var(--rc-lime);font-weight:950;font-size:1.15rem}
+.bolao-page .bolao-group small{display:block;margin-top:2px;color:#d7eee0;font-size:.7rem}
+.bolao-page .bolao-group.chosen{border-color:var(--rc-gold);box-shadow:0 0 0 2px rgba(255,201,79,.16);background:#26351d}
+.bolao-page .bolao-group .choice-count{
+  position:absolute;right:5px;top:5px;display:none;min-width:20px;height:20px;padding:0 5px;border-radius:999px;
+  place-items:center;color:#122000;background:var(--rc-gold);font-size:.7rem;font-weight:950
+}
+.bolao-page .bolao-group{position:relative}.bolao-page .bolao-group.chosen .choice-count{display:grid}
+.bolao-page .bolao-picks{display:flex;flex-wrap:wrap;gap:7px;min-height:44px}
+.bolao-page .bolao-pick{
+  width:42px;height:42px;padding:0;border-radius:12px;background:var(--rc-gold);color:#19220b;
+  border:0;font-weight:950;box-shadow:0 6px 14px rgba(255,201,79,.16)
+}
+.bolao-page #count{font-weight:800}.bolao-page #count.complete{color:var(--rc-green)}
+.bolao-page .saved-game{
+  border:1px solid var(--rc-line);border-radius:14px;background:rgba(255,255,255,.035);padding:12px;margin:8px 0
+}
+.bolao-page .saved-game span{color:#eafff0;line-height:1.55}
+.bolao-page .total-row{border-top:1px solid var(--rc-line);margin-top:14px;padding-top:15px}
+.bolao-page .total-row strong{color:var(--rc-lime);font-size:1.3rem}
+.bolao-page .msg{
+  border-radius:13px;padding:11px 12px;background:rgba(54,227,120,.08);border:1px solid rgba(54,227,120,.18);
+  color:#bfffd1
+}
+.bolao-page .campaign-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.bolao-page .bolao-card-link{
+  min-height:220px;padding:24px!important;border:1px solid var(--rc-line)!important;border-radius:22px!important;
+  background:linear-gradient(145deg,#173325,#0c1e15)!important
+}
+.bolao-page .bolao-card-link:hover{transform:translateY(-3px);border-color:var(--rc-green)!important}
+.bolao-page .bolao-card-link h2{font-size:1.65rem}.bolao-page .bolao-card-link strong{color:var(--rc-lime);font-size:1.35rem}
+.bolao-page .bolao-customer{padding:0;overflow:hidden}
+.bolao-page .customer-hero{
+  padding:32px;background:linear-gradient(140deg,#1a3c2a,#0b1c13);border-bottom:1px solid var(--rc-line)
+}
+.bolao-page .center-title{margin:28px 24px 14px;text-align:left}
+.bolao-page .customer-prizes{padding:0 24px}
+.bolao-page .customer-prize{
+  background:linear-gradient(145deg,#183425,#0e2418);border-color:var(--rc-line);border-radius:18px
+}
+.bolao-page .customer-prize strong{color:var(--rc-lime)}
+.bolao-page .customer-section{padding:24px;border-top:1px solid var(--rc-line)}
+.bolao-page .draw-table article,.bolao-page .customer-table article{
+  background:rgba(255,255,255,.035);border-color:var(--rc-line)
+}
+.bolao-page .draw-table b,.bolao-page .customer-table article>strong{color:var(--rc-lime)}
+.bolao-page .customer-game{
+  background:linear-gradient(155deg,#173425,#0d2016);border:1px solid rgba(150,255,190,.25);border-radius:20px
+}
+.bolao-page .payment-ok{background:rgba(54,227,120,.15);color:#aaffc2;border:1px solid rgba(54,227,120,.3)}
+.bolao-page .customer-numbers span{background:#10271b;border-color:rgba(170,255,200,.35);color:#fff}
+.bolao-page .customer-numbers span.hit{background:linear-gradient(145deg,#ff644f,#e12f38);border-color:#ff9d88}
+.bolao-page .receipt-link{color:var(--rc-lime)}
+.bolao-page .ticket-actions{padding:20px 24px 26px;background:#0a1911;border-top:1px solid var(--rc-line)}
+.bolao-page .bolao-ticket{max-width:760px;margin:auto;padding:26px}
+@media(max-width:800px){
+  .bolao-page main{padding:16px 12px 45px}
+  .bolao-page header{padding:12px 14px}
+  .bolao-page .safe{font-size:.72rem}
+  .bolao-page .hero,.bolao-page .admin-heading{padding:23px 19px;border-radius:20px}
+  .bolao-page .layout{display:block}
+  .bolao-page .panel{border-radius:20px;padding:16px}
+  .bolao-page .layout>.panel{margin-bottom:16px}
+  .bolao-page .cart{position:static;border-radius:20px;padding:18px}
+  .bolao-page .panel-head{display:block}.bolao-page .panel-head button{width:100%;margin-top:10px}
+  .bolao-page .bolao-groups{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .bolao-page .bolao-group{min-height:84px;border-radius:14px}
+  .bolao-page .campaign-list{grid-template-columns:1fr}
+  .bolao-page .bolao-card-link{min-height:0}
+  .bolao-page .bolao-customer{padding:0}
+  .bolao-page .customer-hero{padding:24px 18px}
+  .bolao-page .customer-prizes{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 14px;gap:9px}
+  .bolao-page .customer-prize{padding:13px 8px}
+  .bolao-page .customer-prize strong{font-size:1.12rem}
+  .bolao-page .customer-section{padding:20px 14px}
+  .bolao-page .ticket-actions{display:grid;grid-template-columns:1fr 1fr;padding:16px 14px}
+  .bolao-page .customer-numbers{grid-template-columns:repeat(5,1fr)}
+}
+@media(max-width:380px){
+  .bolao-page .bolao-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bolao-page .ticket-actions{grid-template-columns:1fr}
+}
+@media print{
+  .bolao-page{background:#fff!important;color:#111!important}
+  .bolao-page header,.bolao-page .ticket-actions{display:none!important}
+  .bolao-page main{padding:0}.bolao-page .panel{box-shadow:none}
+}
