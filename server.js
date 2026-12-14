@@ -15,7 +15,8 @@ const ADMIN_TOKEN = crypto.createHash('sha256').update(ADMIN_USER+':'+ADMIN_PASS
 const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN || '';
 const MP_WEBHOOK_SECRET = process.env.MP_WEBHOOK_SECRET || '';
 const SUPPORT_WHATSAPP = String(process.env.SUPPORT_WHATSAPP || '5548984409772').replace(/\D/g,'');
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const HAS_DATABASE = Boolean(process.env.DATABASE_URL);
+const pool = HAS_DATABASE ? new Pool({ connectionString: process.env.DATABASE_URL }) : null;
 const sessions = new Map();
 
 const upload = multer({
@@ -48,6 +49,7 @@ function load(){ return state; }
 let saving=Promise.resolve();
 function save(db){
   state=db;
+  if(!pool) return Promise.resolve();
   const snapshot=JSON.stringify(db);
   const write=saving.then(()=>pool.query(
     'INSERT INTO app_state (id,data) VALUES (1,$1) ON CONFLICT (id) DO UPDATE SET data=EXCLUDED.data',
@@ -882,6 +884,10 @@ app.use((err,req,res,next)=>{
     .json({error:'Não foi possível concluir agora. '+(err.status && err.status<500?err.message:'Tente novamente em instantes.')});
 });
 async function initDatabase(){
+  if(!pool){
+    console.log('Modo demonstração: dados temporários em memória.');
+    return;
+  }
   await pool.query(`
     CREATE TABLE IF NOT EXISTS app_state (
       id INTEGER PRIMARY KEY,
