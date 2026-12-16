@@ -191,7 +191,8 @@ salesControl.innerHTML=cs.length?cs.map(c=>{
 }).join(''):'<p class="empty-state">Nenhuma campanha criada.</p>';
 const ps=await fetch('/api/admin/payments',{headers:auth()}).then(r=>r.json());
 const bs=await fetch('/api/admin/boloes',{headers:auth()}).then(r=>r.json());
-bolaoList.innerHTML=bs.length?bs.map(b=>`<article class="campaign-card"><div class="campaign-main"><div><span class="status-badge status-${b.status==='ativo'?'ativa':b.status==='pausado'?'pausada':'encerrada'}">${esc(b.status)}</span><h3>${esc(b.title)}</h3><p>10 grupos • ${money(b.price)} • fecha ${esc(b.date.split('-').reverse().join('/'))} às ${esc(b.closeTime)}</p></div></div><div class="campaign-actions"><button class="secondary" onclick="abrirBolao('${b.id}')">Abrir</button><button class="primary" onclick="gerenciarBolao('${b.id}')">Apostas e resultados</button><button class="secondary" onclick="copiarBolao('${b.id}')">Copiar link</button><button class="secondary" onclick="statusBolao('${b.id}','${b.status==='ativo'?'pausado':'ativo'}')">${b.status==='ativo'?'Pausar':'Ativar'}</button><button class="secondary danger" onclick="statusBolao('${b.id}','encerrado')">Encerrar</button></div></article>`).join(''):'<p class="empty-state">Nenhum bolão criado.</p>';
+window.adminBoloes=bs;
+bolaoList.innerHTML=bs.length?bs.map(b=>`<article class="campaign-card"><div class="campaign-main"><div><span class="status-badge status-${b.status==='ativo'?'ativa':b.status==='pausado'?'pausada':'encerrada'}">${esc(b.status)}</span><h3>${esc(b.title)}</h3><p>10 grupos • ${money(b.price)} • fecha ${esc(b.date.split('-').reverse().join('/'))} às ${esc(b.closeTime)}</p></div></div><div class="campaign-actions"><button class="secondary" onclick="abrirBolao('${b.id}')">Abrir</button><button class="primary" onclick="gerenciarBolao('${b.id}')">Apostas e resultados</button><button class="secondary" onclick="editarBolao('${b.id}')">Editar</button><button class="secondary" onclick="copiarBolao('${b.id}')">Copiar link</button><button class="secondary" onclick="statusBolao('${b.id}','${b.status==='ativo'?'pausado':'ativo'}')">${b.status==='ativo'?'Pausar':'Ativar'}</button><button class="secondary danger" onclick="statusBolao('${b.id}','encerrado')">Encerrar</button></div></article>`).join(''):'<p class="empty-state">Nenhum bolão criado.</p>';
 
 
 
@@ -244,10 +245,29 @@ async function marcarPremio(id,paid){
   const r=await fetch('/api/admin/winner/'+encodeURIComponent(id)+'/paid',{method:'PATCH',headers:auth(),body:JSON.stringify({paid})});
   if(r.ok) refresh(); else alert('Não foi possível atualizar o prêmio.');
 }
+async function editarBolao(id){
+  const b=(window.adminBoloes||[]).find(item=>item.id===id);if(!b)return alert('Concurso não encontrado.');
+  const title=prompt('Nome do bolão:',b.title);if(title===null)return;
+  const price=prompt('Valor de cada cartela:',b.price);if(price===null)return;
+  const date=prompt('Data do concurso (AAAA-MM-DD):',b.date);if(date===null)return;
+  const closeTime=prompt('Horário de fechamento (HH:MM):',b.closeTime);if(closeTime===null)return;
+  const drawTimes=prompt('Horários dos resultados separados por vírgula:',(b.drawTimes||[]).join(', '));if(drawTimes===null)return;
+  const body={title,price,date,closeTime,drawTimes};
+  const r=await fetch('/api/admin/bolao/'+encodeURIComponent(b.id),{method:'PATCH',headers:auth(),body:JSON.stringify(body)});
+  const d=await r.json();
+  if(!r.ok)return alert(d.error||'Não foi possível editar.');
+  alert('Concurso atualizado com sucesso.');await refresh();
+}
 function abrirBolao(id){window.open('/bolao.html?id='+encodeURIComponent(id),'_blank');}
 async function copiarBolao(id){
-  const link=location.origin+'/bolao.html?id='+encodeURIComponent(id);
-  await navigator.clipboard.writeText(link);alert('Link do bolão copiado!');
+  const vendedor=prompt('Nome do vendedor para colocar no link:','Gilmar');
+  if(vendedor===null)return;
+  const link=location.origin+'/bolao.html?id='+encodeURIComponent(id)+'&vendedor='+encodeURIComponent(vendedor.trim()||'Gilmar');
+  await navigator.clipboard.writeText(link);alert('Link do vendedor copiado!');
+}
+async function copiarTransparencia(id){
+  const link=location.origin+'/transparencia-bolao.html?id='+encodeURIComponent(id);
+  await navigator.clipboard.writeText(link);alert('Link de transparência copiado!');
 }
 async function copiarBilhetesCliente(ids){
   const r=await fetch('/api/bolao-ticket-shares',{method:'POST',headers:auth(),body:JSON.stringify({ids:ids.split(',')})}),d=await r.json();
@@ -268,6 +288,8 @@ async function gerenciarBolao(id){
   bolaoManager.hidden=false;
   bolaoManager.innerHTML=`<div class="section-title"><div><h2>${esc(b.title)}</h2><p>MODO DE TESTE — ${d.tickets.length} bilhete(s), arrecadação fictícia ${money(d.revenue)}</p></div></div>
   <div class="campaign-stats"><div class="stat-box"><small>Vendedores</small><strong>${money(p.seller)}</strong></div><div class="stat-box"><small>Mais pontos</small><strong>${money(p.main)}</strong></div><div class="stat-box"><small>1º sorteio</small><strong>${money(p.first)}</strong></div><div class="stat-box"><small>Zero ponto</small><strong>${money(p.zero)}</strong></div><div class="stat-box"><small>Rei da Selva</small><strong>${money(p.king)}</strong></div><div class="stat-box"><small>Administração</small><strong>${money(p.house)}</strong></div></div>
+  <div class="campaign-actions"><button class="secondary" onclick="copiarTransparencia('${b.id}')">Copiar link de transparência</button></div>
+  <details class="bolao-details" open><summary>Vendas e comissão por vendedor (${(d.sellerSummary||[]).length})</summary>${(d.sellerSummary||[]).length?(d.sellerSummary||[]).map(s=>`<div class="client-ticket-row"><span><b>${esc(s.name)}</b><small>${s.tickets} cartela(s) • Vendas ${money(s.sales)}</small></span><strong>Comissão ${money(s.commission)}</strong></div>`).join(''):'<p>Nenhuma venda registrada.</p>'}</details>
   <form class="admin-form bolao-result-form" onsubmit="salvarResultadoBolao(event,'${b.id}')"><label>Horário<select name="time">${(b.drawTimes||[]).map(t=>`<option>${esc(t)}</option>`).join('')}</select></label><label>5 grupos sorteados<input name="groups" placeholder="Ex: 03, 21, 25, 04, 05" required></label><button class="primary wide-field">Salvar resultado de teste</button></form><div id="bolaoResultMsg" class="msg"></div>
   <h3>Resultados lançados</h3>${(b.results||[]).length?(b.results||[]).map(x=>`<div class="result-row"><p><b>${esc(x.time)}:</b> ${x.groups.map(n=>String(n).padStart(2,'0')).join(', ')}</p><button class="secondary danger" onclick="apagarResultadoBolao('${b.id}','${esc(x.time)}')">Apagar</button></div>`).join(''):'<p>Nenhum resultado lançado.</p>'}
   <h3>Classificação</h3><p><b>Ganhador(es) do primeiro sorteio:</b> ${winNames(d.winners.first,'firstScore')}</p><p><b>Rei da Selva:</b> ${(d.winners.king||[]).map(t=>esc(t.name)+' — Cartela '+t.ticketNumber+' — Rei '+String(t.king).padStart(2,'0')+' ('+t.firstScore+' pontos)').join(', ')||'Nenhum'}</p><p><b>Líder atual do bolão:</b> ${winNames(currentLeaders)}</p><p><b>Ganhador de mais pontos:</b> ${d.complete?winNames(d.winners.main):'Será confirmado no último sorteio'}</p>

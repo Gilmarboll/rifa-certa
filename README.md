@@ -17,6 +17,17 @@
 3. Configure as variáveis do `.env.example` no seu sistema/terminal
 4. Rode `npm run dev`
 5. Cliente: http://localhost:3000
+
+## Bolões de demonstração
+Sem `DATABASE_URL`, o servidor salva os bolões, resultados, cartelas e links em
+`.rifa-demo/boloes.json`, fora da pasta pública e ignorado pelo Git. Ao reiniciar
+no mesmo Codespace, execute `npm start` na mesma pasta para carregar os dados.
+Não apague o Codespace: este arquivo não é um backup e não acompanha o repositório.
+Dados que existiam somente na memória antes desta atualização não são recuperados.
+
+Use apenas nomes e telefones fictícios. O arquivo contém os dados informados nas
+cartelas. Esta opção é para testes com um único processo; não guarda alterações
+de outras campanhas nem pagamentos. Com `DATABASE_URL`, o servidor usa o PostgreSQL.
 6. Admin: http://localhost:3000/admin.html
 
 ## Para testar Pix real em ambiente de teste
