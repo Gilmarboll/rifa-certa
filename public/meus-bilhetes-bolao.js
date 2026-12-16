@@ -15,7 +15,9 @@ function winnerRows(title,items,pool,scoreKey='score',showPrize=true){
 }
 function ticketCard(d,index){
   const {ticket:t}=d,hitByIndex=new Map((t.hits||[]).map(h=>[h.index,h]));
-  return `<article class="customer-game"><div class="game-title"><div><small>Cartela ${index+1}</small><h3>${esc(t.name)}</h3><span>Vendedor: ${esc(t.seller)}</span></div><span class="payment-ok">${t.payment==='TESTE'?'🧪 Bilhete de teste':'✓ Pagamento confirmado'}</span></div><div class="customer-numbers">${t.picks.map((g,i)=>{const h=hitByIndex.get(i);return `<span class="${h?'hit':''}">${fmt(g)}${h?`<small>${esc(h.time)}</small>`:''}</span>`}).join('')}</div><p class="score-line"><b>${t.score} de 10 acertos</b></p><a class="receipt-link" href="/bilhete-bolao.html?id=${encodeURIComponent(t.id)}">Abrir somente esta cartela</a></article>`;
+  return `<article class="customer-game"><div class="game-title"><div><small>Cartela ${index+1}</small><h3>${esc(t.name)}</h3><span>Vendedor: ${esc(t.seller)}</span></div><span class="payment-ok">${t.payment==='TESTE'?'🧪 Bilhete de teste':'✓ Pagamento confirmado'}</span></div>
+    ${kingLabel(t.king)}
+    <div class="customer-numbers">${t.picks.map((g,i)=>{const h=hitByIndex.get(i);return `<span class="${h?'hit':''}">${fmt(g)}${h?`<small>${esc(h.time)}</small>`:''}</span>`}).join('')}</div><p class="score-line"><b>${t.score} de 10 acertos</b></p><a class="receipt-link" href="/bilhete-bolao.html?id=${encodeURIComponent(t.id)}">Abrir somente esta cartela</a></article>`;
 }
 async function init(){
   const params=new URLSearchParams(location.search);shareId=params.get('share')||'';
@@ -26,7 +28,7 @@ async function init(){
   if(!items.length){$('customerPanel').innerHTML='<h1>Bilhetes não encontrados</h1>';return;}
   const bolao=items[0].bolao,dr=await fetch('/api/bolao/'+encodeURIComponent(bolao.id)+'/public-dashboard'),dash=dr.ok?await dr.json():null;
   const draws=dash?.draws||items[0].draws||[],p=dash?.pools||{};
-  $('customerPanel').innerHTML=`<div class="customer-hero"><span class="contest-label">Concurso ${String(bolao.contestNumber||1).padStart(3,'0')}</span><span class="badge">${esc(bolao.status==='encerrado'?'ENCERRADO':'EM ANDAMENTO')}</span><h1>${esc(bolao.title)}</h1><p>${date(bolao.date)} • ${items.length} cartela(s) • ${money(items.reduce((s,d)=>s+Number(d.ticket.amount||0),0))}</p></div>
+  $('customerPanel').innerHTML=`<div class="customer-hero">${contestLabel(bolao.contestNumber)}<span class="badge">${esc(bolao.status==='encerrado'?'ENCERRADO':'EM ANDAMENTO')}</span><h1>${esc(bolao.title)}</h1><p>${date(bolao.date)} • ${items.length} cartela(s) • ${money(items.reduce((s,d)=>s+Number(d.ticket.amount||0),0))}</p></div>
   <h2 class="center-title">🏆 Prêmios do bolão</h2><div class="customer-prizes">${prizeCard('Primeiro sorteio','Líder',p.first)}${prizeCard('Rei da Selva',dash?.kingCarry>0?'Prêmio acumulado':'Primeiro sorteio',p.king)}${prizeCard('Mais pontos','Último sorteio',p.main)}${prizeCard('Zero pontos','Último sorteio',p.zero)}</div>
   <section class="customer-section"><h2>Resultados</h2>${draws.length?`<div class="draw-table">${draws.map(d=>`<article><b>${esc(d.time)}</b><span>${d.groups.map(fmt).join(' - ')}</span></article>`).join('')}</div>`:'<p>Aguardando o primeiro resultado.</p>'}</section>
   ${winnerRows('Líderes atuais',dash?.leaders?.slice(0,10),0,'score',false)}

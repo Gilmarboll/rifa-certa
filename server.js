@@ -8,7 +8,7 @@ app.use(express.json({limit:'8mb'}));
 app.use(express.static(path.join(__dirname,'public')));
 app.use('/api', (req,res,next)=>{ res.set('Cache-Control','no-store'); next(); });
 
-const DB = path.join(__dirname,'data.json');
+const { openDemoBoloes, snapshot: bolaoSnapshot } = require('./demo-boloes');
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'troque-esta-senha';
 const ADMIN_TOKEN = crypto.createHash('sha256').update(ADMIN_USER+':'+ADMIN_PASSWORD).digest('hex');
@@ -43,7 +43,17 @@ function initial(){
 let state = initial();
 function load(){ return state; }
 
-  
+let demoBoloes;
+// Na demonstração, gravar a cópia antes de tornar a alteração visível.
+// Não há espera assíncrona entre preparar e gravar cada alteração local.
+function editBoloes(){
+  return pool ? load() : structuredClone(bolaoSnapshot(state));
+}
+function saveBoloes(db){
+  if(pool) return save(db);
+  demoBoloes.write(db);
+  Object.assign(state,bolaoSnapshot(db));
+}
 
 // Serialize immutable snapshots: older writes must never overwrite newer sales.
 let saving=Promise.resolve();
@@ -227,7 +237,7 @@ app.post('/api/admin/boloes',requireAdmin,asyncRoute(async(req,res)=>{
     return res.status(400).json({error:'Preencha nome, valor, data e fechamento.'});
   const times=String(drawTimes).split(/[\s,;]+/).filter(Boolean);
   const closesAt=new Date(`${date}T${closeTime}:00-03:00`).toISOString();
-  const db=load();
+  const db=editBoloes();
   db.boloes=db.boloes||[];
   const contestNumber=Math.max(0,...db.boloes.map(b=>Number(b.contestNumber||0)))+1;
   const bolao={id:crypto.randomUUID(),contestNumber,title:String(title).trim(),price:Number(price),date,
@@ -237,11 +247,11 @@ app.post('/api/admin/boloes',requireAdmin,asyncRoute(async(req,res)=>{
   if(Object.values(bolao.percentages).some(n=>!Number.isFinite(n)||n<0) || Object.values(bolao.percentages).reduce((a,b)=>a+b,0)!==100)
     return res.status(400).json({error:'As porcentagens precisam somar 100%.'});
   db.boloes.push(bolao);
-  await save(db);
+  await saveBoloes(db);
   res.json(bolao);
 }));
 app.patch('/api/admin/bolao/:id',requireAdmin,asyncRoute(async(req,res)=>{
-  const db=load(),bolao=(db.boloes||[]).find(b=>b.id===req.params.id);
+  const db=editBoloes(),bolao=(db.boloes||[]).find(b=>b.id===req.params.id);
   if(!bolao) return res.status(404).json({error:'Bolão não encontrado.'});
   const next={...bolao};
   if(req.body.title!==undefined) next.title=String(req.body.title).trim();
@@ -262,7 +272,7 @@ app.patch('/api/admin/bolao/:id',requireAdmin,asyncRoute(async(req,res)=>{
     return res.status(400).json({error:'As porcentagens precisam somar 100%.'});
   next.closesAt=new Date(`${next.date}T${next.closeTime}:00-03:00`).toISOString();
   Object.assign(bolao,next,{updatedAt:new Date().toISOString()});
-  await save(db);
+  await saveBoloes(db);
   res.json({ok:true,bolao});
 }));
 app.get('/api/admin/bolao/:id/dashboard',requireAdmin,(req,res)=>{
@@ -271,7 +281,7 @@ app.get('/api/admin/bolao/:id/dashboard',requireAdmin,(req,res)=>{
   res.json(bolaoDashboard(db,bolao));
 });
 app.post('/api/admin/bolao/:id/results',requireAdmin,asyncRoute(async(req,res)=>{
-  const db=load(),bolao=(db.boloes||[]).find(b=>b.id===req.params.id);
+  const db=editBoloes(),bolao=(db.boloes||[]).find(b=>b.id===req.params.id);
   if(!bolao) return res.status(404).json({error:'Bolão não encontrado.'});
   const time=String(req.body.time||''),groups=String(req.body.groups||'').split(/[\s,;]+/).filter(Boolean).map(Number);
   if(!(bolao.drawTimes||[]).includes(time)) return res.status(400).json({error:'Escolha um horário deste bolão.'});
@@ -281,24 +291,24 @@ app.post('/api/admin/bolao/:id/results',requireAdmin,asyncRoute(async(req,res)=>
   const existing=bolao.results.find(r=>r.time===time);
   if(existing){existing.groups=groups;existing.updatedAt=new Date().toISOString();}
   else bolao.results.push({time,groups,createdAt:new Date().toISOString()});
-  await save(db);res.json({ok:true,...bolaoDashboard(db,bolao)});
+  await saveBoloes(db);res.json({ok:true,...bolaoDashboard(db,bolao)});
 }));
 app.delete('/api/admin/bolao/:id/results/:time',requireAdmin,asyncRoute(async(req,res)=>{
-  const db=load(),bolao=(db.boloes||[]).find(b=>b.id===req.params.id);
+  const db=editBoloes(),bolao=(db.boloes||[]).find(b=>b.id===req.params.id);
   if(!bolao) return res.status(404).json({error:'Bolão não encontrado.'});
   const before=(bolao.results||[]).length;
   bolao.results=(bolao.results||[]).filter(r=>r.time!==req.params.time);
   if(bolao.results.length===before) return res.status(404).json({error:'Resultado não encontrado.'});
-  await save(db);res.json({ok:true,...bolaoDashboard(db,bolao)});
+  await saveBoloes(db);res.json({ok:true,...bolaoDashboard(db,bolao)});
 }));
 app.patch('/api/admin/bolao/:id/status',requireAdmin,asyncRoute(async(req,res)=>{
-  const db=load();
+  const db=editBoloes();
   const bolao=(db.boloes||[]).find(b=>b.id===req.params.id);
   if(!bolao) return res.status(404).json({error:'Bolão não encontrado.'});
   if(!['ativo','pausado','encerrado'].includes(req.body.status))
     return res.status(400).json({error:'Status inválido.'});
   bolao.status=req.body.status;
-  await save(db);
+  await saveBoloes(db);
   res.json({ok:true,status:bolao.status});
 }));
 
@@ -322,7 +332,7 @@ app.get('/api/bolao/:id',(req,res)=>{
   res.json({...b,closed:Boolean(b.closesAt && Date.parse(b.closesAt)<=Date.now())});
 });
 app.post('/api/bolao/:id/test-ticket',asyncRoute(async(req,res)=>{
-  const db=load(),bolao=(db.boloes||[]).find(b=>b.id===req.params.id && b.status==='ativo');
+  const db=editBoloes(),bolao=(db.boloes||[]).find(b=>b.id===req.params.id && b.status==='ativo');
   if(!bolao) return res.status(404).json({error:'Bolão não encontrado.'});
   if(Date.parse(bolao.closesAt)<=Date.now()) return res.status(409).json({error:'As apostas deste bolão já fecharam.'});
   const picks=validBolaoPicks(req.body.picks),name=String(req.body.name||'').trim(),phone=String(req.body.phone||'').replace(/\D/g,''),seller=String(req.body.seller||'Gilmar').trim();
@@ -330,11 +340,11 @@ app.post('/api/bolao/:id/test-ticket',asyncRoute(async(req,res)=>{
   if(!name||!/^\d{10,13}$/.test(phone)) return res.status(400).json({error:'Informe o nome e o WhatsApp com DDD.'});
   const ticket={id:crypto.randomUUID(),bolaoId:bolao.id,picks,name,phone,seller:seller||'Gilmar',
     king:picks[Math.floor(Math.random()*picks.length)],amount:Number(bolao.price),payment:'TESTE',createdAt:new Date().toISOString()};
-  db.bolaoTickets=db.bolaoTickets||[];db.bolaoTickets.push(ticket);await save(db);
+  db.bolaoTickets=db.bolaoTickets||[];db.bolaoTickets.push(ticket);await saveBoloes(db);
   res.json({ok:true,ticketUrl:'/bilhete-bolao.html?id='+ticket.id,ticket});
 }));
 app.post('/api/bolao/:id/test-tickets',asyncRoute(async(req,res)=>{
-  const db=load(),bolao=(db.boloes||[]).find(b=>b.id===req.params.id && b.status==='ativo');
+  const db=editBoloes(),bolao=(db.boloes||[]).find(b=>b.id===req.params.id && b.status==='ativo');
   if(!bolao) return res.status(404).json({error:'Bolão não encontrado.'});
   if(Date.parse(bolao.closesAt)<=Date.now()) return res.status(409).json({error:'As apostas deste bolão já fecharam.'});
   const games=Array.isArray(req.body.games)?req.body.games:[];
@@ -346,16 +356,16 @@ app.post('/api/bolao/:id/test-tickets',asyncRoute(async(req,res)=>{
   const batchId=crypto.randomUUID();
   const tickets=validated.map(picks=>({id:crypto.randomUUID(),batchId,bolaoId:bolao.id,picks,name,phone,seller:seller||'Gilmar',
     king:picks[Math.floor(Math.random()*picks.length)],amount:Number(bolao.price),payment:'TESTE',createdAt:new Date().toISOString()}));
-  db.bolaoTickets=db.bolaoTickets||[];db.bolaoTickets.push(...tickets);await save(db);
+  db.bolaoTickets=db.bolaoTickets||[];db.bolaoTickets.push(...tickets);await saveBoloes(db);
   res.json({ok:true,tickets,ticketUrls:tickets.map(t=>'/bilhete-bolao.html?id='+t.id)});
 }));
 app.post('/api/bolao-ticket-shares',asyncRoute(async(req,res)=>{
-  const db=load(),ids=Array.isArray(req.body.ids)?[...new Set(req.body.ids.map(String))].slice(0,200):[];
+  const db=editBoloes(),ids=Array.isArray(req.body.ids)?[...new Set(req.body.ids.map(String))].slice(0,200):[];
   const tickets=(db.bolaoTickets||[]).filter(t=>ids.includes(t.id));
   if(!ids.length||tickets.length!==ids.length||new Set(tickets.map(t=>t.bolaoId)).size!==1)
     return res.status(400).json({error:'Cartelas inválidas para compartilhamento.'});
   const share={id:crypto.randomUUID(),ids,createdAt:new Date().toISOString()};
-  db.bolaoTicketShares=db.bolaoTicketShares||[];db.bolaoTicketShares.push(share);await save(db);
+  db.bolaoTicketShares=db.bolaoTicketShares||[];db.bolaoTicketShares.push(share);await saveBoloes(db);
   res.json({url:'/meus-bilhetes-bolao.html?share='+share.id});
 }));
 app.get('/api/bolao-ticket-shares/:id',(req,res)=>{
@@ -883,9 +893,11 @@ app.use((err,req,res,next)=>{
   res.status(err.status>=400 && err.status<600?err.status:500)
     .json({error:'Não foi possível concluir agora. '+(err.status && err.status<500?err.message:'Tente novamente em instantes.')});
 });
-async function initDatabase(){
+async function initDatabase(demoDirectory=path.join(__dirname,'.rifa-demo')){
   if(!pool){
-    console.log('Modo demonstração: dados temporários em memória.');
+    demoBoloes=openDemoBoloes(demoDirectory);
+    Object.assign(state,demoBoloes.read());
+    console.log('Modo demonstração: bolões salvos localmente. Bolões carregados:',state.boloes.length);
     return;
   }
   await pool.query(`
